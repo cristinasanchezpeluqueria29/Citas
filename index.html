@@ -404,17 +404,18 @@ function openNueva(e,h,bloq){
 async function avisos(){
   const v=$('view');const days=[];{let d=ds(new Date());while(days.length<10){if(pd(d).getDay()!==0)days.push(d);d=add(d,1)}}
   if(!days.includes(avDay))avDay=days[0];
-  v.innerHTML=`<h1>Avisos</h1><p class="sub">Google Calendar avisa solo a las clientas que dejaron email. Los WhatsApp se mandan con un toque: se abre WhatsApp con el mensaje escrito y solo hay que darle a enviar.</p>
+  v.innerHTML=`<h1>Avisos</h1><p class="sub">Google Calendar avisa solo a las clientas que dejaron email. Los WhatsApp se mandan con un toque: se abre WhatsApp con el mensaje escrito y solo hay que darle a enviar. Si borras una cita en Google Calendar, aquí desaparece sola.</p>
   <div class="daypick">${days.map(d=>`<button class="btn sm ${d===avDay?'':'ghost'}" data-avday="${d}">${esc(fshort(d))}</button>`).join('')}</div><div id="avl"><p class="loading">Cargando…</p></div>`;
   const day=avDay;let A;try{A=await api('salonAvisos',PIN,day);if(day!==avDay||tab!=='avisos')return}catch(e){return fail(e)}
   const item=(c,k)=>`<div class="it"><div class="ithd">${k==='m30'?`<span class="tchip">A las ${hm(toMin(c.hora)-30)}</span>`:''}<b>${esc(c.nombre)}</b><span>${esc(c.hora)} · ${esc(c.srv)} · ${esc(c.est)}</span></div>
     <details><summary>Ver mensaje</summary><div class="wab">${esc(MSG[k](c))}</div></details>
-    <a class="btn sm wa ${c[k]?'done':''}" href="${esc(waLink(c,k))}" target="_blank" rel="noopener" data-mark="${esc(c.id)}|${k}">${c[k]?'✓ Enviado · reenviar':'Enviar por WhatsApp'}</a></div>`;
+    <div class="row" style="margin-top:6px"><a class="btn sm wa ${c[k]?'done':''}" href="${esc(waLink(c,k))}" target="_blank" rel="noopener" data-mark="${esc(c.id)}|${k}">${c[k]?'✓ Enviado · reenviar':'Enviar por WhatsApp'}</a>
+    <button class="btn sm ghost" data-anular="${esc(c.id)}" data-quien="${esc(c.nombre)}">Anular cita</button></div></div>`;
   $('avl').innerHTML=`<div class="two"><section class="sec"><h2><span class="num">1</span>Recordatorio · citas de mañana</h2><p class="sub" style="margin:0 0 4px">${esc(cap(fdate(A.siguiente)))}</p>
     ${A.rec.map(c=>item(c,'rec')).join('')||`<p class="loading">${A.abiertoSig?'No hay citas ese día.':'Mañana está cerrado.'}</p>`}</section>
    <section class="sec"><h2><span class="num">2</span>Te esperamos · 30 min antes</h2><p class="sub" style="margin:0 0 4px">Citas del ${esc(fdate(A.fecha))}</p>
     ${A.m30.map(c=>item(c,'m30')).join('')||`<p class="loading">${A.abiertoHoy?'No hay citas este día.':'Este día está cerrado.'}</p>`}</section></div>
-   <section class="sec" style="margin-top:18px"><h2>Señales pendientes (Bizum)</h2>${A.pend.map(c=>`<div class="it"><div class="ithd"><b>${esc(c.nombre)}</b><span>${esc(fshort(c.fecha))} · ${esc(c.hora)} · ${esc(c.srv)}</span></div><div class="row" style="margin-top:6px"><button class="btn sm" data-paid="${esc(c.id)}">Bizum recibido</button></div></div>`).join('')||'<p class="note">Ninguna pendiente.</p>'}</section>`;
+   <section class="sec" style="margin-top:18px"><h2>Señales pendientes (Bizum)</h2>${A.pend.map(c=>`<div class="it"><div class="ithd"><b>${esc(c.nombre)}</b><span>${esc(fshort(c.fecha))} · ${esc(c.hora)} · ${esc(c.srv)}</span></div><div class="row" style="margin-top:6px"><button class="btn sm" data-paid="${esc(c.id)}">Bizum recibido</button><button class="btn sm ghost" data-anular="${esc(c.id)}" data-quien="${esc(c.nombre)}">Anular cita</button></div></div>`).join('')||'<p class="note">Ninguna pendiente.</p>'}</section>`;
 }
 async function cierres(){
   const v=$('view');let L;try{L=await api('salonCierres',PIN);if(tab!=='cierres')return}catch(e){return fail(e)}
@@ -489,6 +490,8 @@ function salonEvents(){
     if(d.close!==undefined)return closeMd();
     if(d.avday){avDay=d.avday;return avisos()}
     if(d.mark){const[id,k]=d.mark.split('|');api('salonMarcar',PIN,id,k).then(()=>{t.classList.add('done');t.textContent='✓ Enviado · reenviar';if(tab==='agenda'&&!ov.classList.contains('on'))agenda()}).catch(fail);return}
+    if(d.anular){if(!confirm('¿Anular la cita de '+d.quien+'? Se borra también de Google Calendar.'))return;t.disabled=true;
+      try{await api('salonAnular',PIN,d.anular);toast('Cita anulada');avisos()}catch(x){fail(x);t.disabled=false}return}
     if(d.paid){t.disabled=true;try{await api('salonSenal',PIN,d.paid,'Recibida');toast('Señal marcada como recibida');avisos()}catch(x){fail(x);t.disabled=false}return}
     if(d.del){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='¿Seguro? Pulsa otra vez';return}
       const[es,ev]=d.del.split('|');t.disabled=true;try{await api('salonBorrar',PIN,es,ev);closeMd();toast('Hecho');agenda()}catch(x){fail(x);t.disabled=false}return}
