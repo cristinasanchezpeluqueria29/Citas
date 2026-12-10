@@ -1,0 +1,31 @@
+{
+  "name": "Cristina Sánchez Hair Studio · Citas",
+  "short_name": "Cristina Sánchez",
+  "description": "Pide tu cita en Cristina Sánchez Hair Studio",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8ece8",
+  "theme_color": "#f8ece8",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Acceso salón",
+      "url": "./?v=salon",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ]
+}
